@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Medivision AI</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gradient-to-r from-blue-50 to-blue-100 min-h-screen">
+
+<section class="bg-white shadow">
+<div class="max-w-6xl mx-auto px-6 py-10 grid lg:grid-cols-2 gap-10">
+
+<div>
+<h1 class="text-5xl font-bold mb-4">Medivision AI</h1>
+
+<p class="text-gray-600 mb-6">
+Multi-model AI with Grad-CAM Explainability
+</p>
+
+<form method="POST" enctype="multipart/form-data" class="flex gap-4">
+<input type="file" name="file" required class="border p-2 rounded">
+<button class="bg-blue-600 text-white px-6 py-2 rounded">Predict</button>
+</form>
+</div>
+
+<div class="hidden lg:flex justify-center">
+<img src="https://img.freepik.com/free-vector/medical-analysis-concept-illustration_114360-8374.jpg" class="w-96">
+</div>
+
+</div>
+</section>
+
+{% if image_path %}
+<div class="max-w-6xl mx-auto mt-10 grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+<div class="bg-white p-6 rounded shadow text-center">
+<h3>Original</h3>
+<img src="{{ image_path }}" class="w-80 mx-auto">
+</div>
+
+<div class="bg-white p-6 rounded shadow text-center">
+<h3>MobileNet</h3>
+<img src="{{ gradcam_m }}" class="w-80 mx-auto">
+</div>
+
+<div class="bg-white p-6 rounded shadow text-center">
+<h3>ResNet</h3>
+<img src="{{ gradcam_r }}" class="w-80 mx-auto">
+</div>
+
+<div class="bg-white p-6 rounded shadow text-center">
+<h3>EfficientNet</h3>
+<img src="{{ gradcam_e }}" class="w-80 mx-auto">
+</div>
+
+</div>
+{% endif %}
+
+{% if prediction %}
+<div class="max-w-4xl mx-auto mt-10 bg-white p-6 rounded shadow text-center">
+
+<h3 class="text-xl font-semibold">Prediction</h3>
+
+<p class="text-lg">
+{{ prediction }} ({{ confidence|round(2) }}%)
+</p>
+
+<p class="mt-4">
+Masked Prediction: 
+<b>{{ masked_prediction }}</b> 
+({{ masked_confidence|round(2) }}%)
+</p>
+<p class="mt-2">
+Confidence Drop: 
+<span class="text-red-500 font-bold">
+{{ confidence_drop|round(2) }}%
+</span>
+</p>
+
+<p class="mt-2">
+Model Trust: 
+<span class="font-bold text-blue-600">
+{{ trust }}
+</span>
+</p>
+<div class="mt-4 text-left max-w-md mx-auto">
+<h4 class="font-semibold mb-2">Class Probabilities</h4>
+
+<p>NORMAL: {{ prob_dict.NORMAL|round(2) }}%</p>
+<p>PNEUMONIA: {{ prob_dict.PNEUMONIA|round(2) }}%</p>
+<p>TUBERCULOSIS: {{ prob_dict.TUBERCULOSIS|round(2) }}%</p>
+</div>
+
+<form id="explainForm" class="mt-6">
+<input type="hidden" name="gradcam_path" value="{{ gradcam_m }}">
+<input type="hidden" name="prediction" value="{{ prediction }}">
+<input type="hidden" name="masked_prediction" value="{{ masked_prediction }}">
+<button class="bg-green-600 text-white px-6 py-2 rounded">
+Explain Diagnosis
+</button>
+</form>
+
+</div>
+{% endif %}
+
+<div id="vlmBox" class="max-w-4xl mx-auto mt-6 bg-white p-6 rounded shadow hidden">
+<h3 class="text-xl font-semibold">AI Explanation</h3>
+<p id="vlmText"></p>
+</div>
+
+<script>
+document.getElementById("explainForm")?.addEventListener("submit", function(e) {
+    e.preventDefault()
+
+    let formData = new FormData(this)
+
+    let textContainer = document.getElementById("vlmText")
+    let box = document.getElementById("vlmBox")
+
+    if (!box || !textContainer) return
+
+    box.style.display = "block"
+    textContainer.innerHTML = "Generating AI report..."
+
+    fetch("/explain", {
+        method: "POST",
+        body: formData
+    })
+    .then(res => res.json())
+    .then(data => {
+
+        let text = data.explanation
+        textContainer.innerHTML = ""
+
+        let i = 0
+        function typeWriter() {
+            if (i < text.length) {
+                textContainer.innerHTML += text.charAt(i)
+                i++
+                setTimeout(typeWriter, 15)
+            }
+        }
+        typeWriter()
+    })
+})
+</script>
+
+</body>
+</html>
